@@ -11,6 +11,14 @@
     "dexbaileys",
     "dex-shyam-tech"
   ],
+  "homepage": "https://github.com/Dexsam07/DexBaileys#readme",
+  "bugs": {
+    "url": "https://github.com/Dexsam07/DexBaileys/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dexsam07/DexBaileys.git"
+  },
   "license": "MIT",
   "author": "Shyam Chaudhari (DEX SHYAM TECH)",
   "main": "lib/index.js",
