@@ -1,12 +1,12 @@
 <div align="center">
 
-# DexBaileys — v1.7.0
+# DexBaileys — v1.8.0
 
 **Fast, clean WhatsApp Web library for Node.js — buttons, photo reactions, channels, status and LID helpers built in.**
 
 Maintained by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
-[![Version](https://img.shields.io/badge/version-1.7.0-blue)](https://github.com/Dexsam07/DexBaileys)
+[![Version](https://img.shields.io/badge/version-1.8.0-blue)](https://github.com/Dexsam07/DexBaileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![Channel](https://img.shields.io/badge/WhatsApp-DEX%20SHYAM%20TECH-25D366)](https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o)
@@ -530,7 +530,66 @@ sock.ev.on('creds.update', saveCreds)
 
 ---
 
-### 30. More built in
+### 30. Stability pack
+**File:** `src/Utils/dex-guard.ts`, `src/Socket/chats.ts`, `src/Socket/messages-send.ts`, `src/Socket/socket.ts`
+
+On by default, nothing to call.
+
+- When chat settings cannot sync because a sync key is missing, DexBaileys now asks the phone for that key (once per key) instead of only waiting.
+- If WhatsApp never says "offline messages finished" after login, the socket stops waiting after 60 seconds and releases the held events, so the bot does not sit silent.
+
+```js
+const sock = makeWASocket({
+  auth: state,
+  autoRequestSyncKeys: true,       // default
+  offlineDrainTimeoutMs: 60_000    // default, 0 turns it off
+})
+await sock.requestAppStateSyncKey([keyId])   // manual, rarely needed
+```
+
+---
+
+### 31. Anti-ban guard
+**File:** `src/Utils/dex-guard.ts`
+
+Warm-up limit for a new number, a cap on new chats per day, human-like gaps, and an automatic pause when WhatsApp shows a warning sign.
+
+```js
+const guard = sock.createGuard({
+  file: './session/guard.json',   // remembers the first day and today's count
+  startPerDay: 20, maxPerDay: 1000, days: 7,
+  newChatsPerDay: 15,
+  onLevel: s => console.log(s.level, s.reasons)
+})
+
+await guard.send(jid, { text: 'Hello' })   // throws a 429 error when a limit or pause applies
+console.log(await guard.status())          // level, risk 0-100, sentToday, limitToday...
+
+sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  if (connection === 'close') {
+    const why = sock.classifyDisconnect(lastDisconnect?.error)
+    console.log(why.reason, why.action, why.message)   // e.g. 'logged-out', 'relogin'
+  }
+})
+```
+
+> The guard lowers the risk. It cannot promise that a number will never be banned.
+
+---
+
+### 32. Any audio as a voice note
+**File:** `src/Utils/dex-guard.ts`, `src/Socket/dex.ts`
+
+Send an mp3, m4a, wav or a video's sound as a real voice note (ogg/opus, with length and waveform). Needs `ffmpeg` on the host.
+
+```js
+await sock.sendVoiceNote(jid, mp3Buffer)
+await sock.sendVoiceNote(jid, mp3Buffer, { maxSeconds: 60, quoted: msg })
+```
+
+---
+
+### 33. More built in
 
 - Encrypted message edits are decrypted and emitted as `messages.update`
 - `makeInMemoryStore` is included (bounded history, JSON snapshot)
@@ -625,7 +684,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 
 <div align="center">
 
-**DexBaileys v1.7.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
+**DexBaileys v1.8.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
 
 MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 

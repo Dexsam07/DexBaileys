@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import type { Transform } from 'stream';
 import type { AnyMediaMessageContent, AnyMessageContent, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
-import { type AutoStatusOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
+import { type AutoStatusOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import { makeCommunitiesSocket } from './communities.js';
 export type StickerReactionOptions = {
@@ -80,6 +80,21 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
         backgroundColor?: string;
         font?: number;
     }) => Promise<WAMessage>;
+    /** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
+    sendVoiceNote: (jid: string, audio: Buffer, options?: MiscMessageGenerationOptions & VoiceNoteOptions) => Promise<WAMessage | undefined>;
+    /** a sending guard: warm-up limit, new-chat cap, human gaps and an automatic pause on warning signs */
+    createGuard: (options?: GuardOptions) => {
+        send: <T = WAMessage | undefined>(jid: string, content: AnyMessageContent, sendOptions?: MiscMessageGenerationOptions) => Promise<T>;
+        canSend: (jid: string) => Promise<boolean>;
+        status: () => Promise<import("../index.js").GuardStatus>;
+        markKnown: (...jids: string[]) => Promise<void>;
+        pause: (ms?: number) => void;
+        resume: () => void;
+        idle: () => Promise<void>;
+        stop: () => void;
+    };
+    /** what a `connection.update` close error means and what to do about it */
+    classifyDisconnect: (error: unknown) => import("../index.js").DisconnectInfo;
     /** experimental: content hidden behind a tap-to-reveal blur */
     sendSpoiler: (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
     /** find the account behind a WhatsApp @username */
@@ -273,6 +288,21 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         backgroundColor?: string;
         font?: number;
     }) => Promise<WAMessage>;
+    /** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
+    sendVoiceNote: (jid: string, audio: Buffer, options?: MiscMessageGenerationOptions & VoiceNoteOptions) => Promise<WAMessage | undefined>;
+    /** a sending guard: warm-up limit, new-chat cap, human gaps and an automatic pause on warning signs */
+    createGuard: (options?: GuardOptions) => {
+        send: <T = WAMessage | undefined>(jid: string, content: AnyMessageContent, sendOptions?: MiscMessageGenerationOptions) => Promise<T>;
+        canSend: (jid: string) => Promise<boolean>;
+        status: () => Promise<import("../index.js").GuardStatus>;
+        markKnown: (...jids: string[]) => Promise<void>;
+        pause: (ms?: number) => void;
+        resume: () => void;
+        idle: () => Promise<void>;
+        stop: () => void;
+    };
+    /** what a `connection.update` close error means and what to do about it */
+    classifyDisconnect: (error: unknown) => import("../index.js").DisconnectInfo;
     /** experimental: content hidden behind a tap-to-reveal blur */
     sendSpoiler: (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
     /** find the account behind a WhatsApp @username */
@@ -523,6 +553,7 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         [_: string]: string;
     }>;
     sendPeerDataOperationMessage: (pdoMessage: import("../index.js").proto.Message.IPeerDataOperationRequestMessage) => Promise<string>;
+    requestAppStateSyncKey: (keyIds: string[]) => Promise<string>;
     createParticipantNodes: (recipientJids: string[], message: import("../index.js").proto.IMessage, extraAttrs?: import("../index.js").BinaryNode["attrs"], dsmMessage?: import("../index.js").proto.IMessage) => Promise<{
         nodes: import("../index.js").BinaryNode[];
         shouldIncludeDeviceIdentity: boolean;
@@ -583,6 +614,7 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     groupFetchAllParticipating: () => Promise<{
         [_: string]: import("../index.js").GroupMetadata;
     }>;
+    setMissingAppStateKeyHandler: (handler: ((keyIds: string[]) => void) | undefined) => void;
     serverProps: {
         privacyTokenOn1to1: boolean;
         profilePicPrivacyToken: boolean;

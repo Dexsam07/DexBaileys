@@ -17,6 +17,7 @@ import {
 	assertMediaContent,
 	assertMeId,
 	bindWaitForEvent,
+	createSyncKeyRequester,
 	decryptMediaRetryData,
 	DEF_MEDIA_HOST,
 	encodeNewsletterMessage,
@@ -548,6 +549,40 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		})
 
 		return msgId
+	}
+
+	/** ask the phone to share app state sync keys this device is missing (base64 key ids) */
+	const requestAppStateSyncKey = async (keyIds: string[]): Promise<string> => {
+		if (!keyIds?.length) {
+			throw new Boom('at least one app state sync key id is needed', { statusCode: 400 })
+		}
+
+		if (!authState.creds.me?.id) {
+			throw new Boom('Not authenticated')
+		}
+
+		const msgId = await relayMessage(
+			jidNormalizedUser(authState.creds.me.id),
+			{
+				protocolMessage: {
+					type: proto.Message.ProtocolMessage.Type.APP_STATE_SYNC_KEY_REQUEST,
+					appStateSyncKeyRequest: { keyIds: keyIds.map(keyId => ({ keyId: Buffer.from(keyId, 'base64') })) }
+				}
+			},
+			{
+				additionalAttributes: { category: 'peer', push_priority: 'high_force' },
+				additionalNodes: [{ tag: 'meta', attrs: { appdata: 'default' } }]
+			}
+		)
+		logger.info({ keyIds, msgId }, 'asked the phone for missing app state sync keys')
+		return msgId
+	}
+
+	const syncKeyRequester = createSyncKeyRequester(requestAppStateSyncKey, {
+		onError: error => logger.warn({ error }, 'could not ask the phone for a missing app state sync key')
+	})
+	if (config.autoRequestSyncKeys !== false) {
+		sock.setMissingAppStateKeyHandler(keyIds => void syncKeyRequester.ask(keyIds))
 	}
 
 	const createParticipantNodes = async (
@@ -1304,6 +1339,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		waUploadToServer,
 		fetchPrivacySettings,
 		sendPeerDataOperationMessage,
+		requestAppStateSyncKey,
 		createParticipantNodes,
 		getUSyncDevices,
 		messageRetryManager,

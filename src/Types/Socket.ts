@@ -59,6 +59,10 @@ export type SocketConfig = {
 	quietSignalLogs?: boolean
 	/** send the text without a preview when building the link preview takes longer than this. default 2500 */
 	linkPreviewTimeoutMs?: number
+	/** ask the phone for an app state sync key this device is missing, instead of only waiting for it. default true */
+	autoRequestSyncKeys?: boolean
+	/** stop holding events back when the server never finishes replaying offline messages after this long. default 60000, 0 turns it off */
+	offlineDrainTimeoutMs?: number
 	/** override browser config */
 	browser: WABrowserDescription
 	/** Initial pushName carried in the registration ClientPayload (used by mock servers for deterministic phone assignment). */

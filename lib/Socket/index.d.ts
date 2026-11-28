@@ -25,6 +25,18 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         backgroundColor?: string;
         font?: number;
     }) => Promise<import("../index.js").WAMessage>;
+    sendVoiceNote: (jid: string, audio: Buffer, options?: import("../index.js").MiscMessageGenerationOptions & import("../index.js").VoiceNoteOptions) => Promise<import("../index.js").WAMessage | undefined>;
+    createGuard: (options?: import("../index.js").GuardOptions) => {
+        send: <T = import("../index.js").WAMessage | undefined>(jid: string, content: import("../index.js").AnyMessageContent, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<T>;
+        canSend: (jid: string) => Promise<boolean>;
+        status: () => Promise<import("../index.js").GuardStatus>;
+        markKnown: (...jids: string[]) => Promise<void>;
+        pause: (ms?: number) => void;
+        resume: () => void;
+        idle: () => Promise<void>;
+        stop: () => void;
+    };
+    classifyDisconnect: (error: unknown) => import("../index.js").DisconnectInfo;
     sendSpoiler: (jid: string, content: import("../index.js").AnyMessageContent, options?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").WAMessage | undefined>;
     resolveUsername: (username: string, pin?: string) => Promise<import("./dex.js").UsernameResult | null>;
     fetchUsernames: (...jids: string[]) => Promise<{
@@ -243,6 +255,7 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         [_: string]: string;
     }>;
     sendPeerDataOperationMessage: (pdoMessage: import("../index.js").proto.Message.IPeerDataOperationRequestMessage) => Promise<string>;
+    requestAppStateSyncKey: (keyIds: string[]) => Promise<string>;
     createParticipantNodes: (recipientJids: string[], message: import("../index.js").proto.IMessage, extraAttrs?: import("../index.js").BinaryNode["attrs"], dsmMessage?: import("../index.js").proto.IMessage) => Promise<{
         nodes: import("../index.js").BinaryNode[];
         shouldIncludeDeviceIdentity: boolean;
@@ -303,6 +316,7 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     groupFetchAllParticipating: () => Promise<{
         [_: string]: import("../index.js").GroupMetadata;
     }>;
+    setMissingAppStateKeyHandler: (handler: ((keyIds: string[]) => void) | undefined) => void;
     serverProps: {
         privacyTokenOn1to1: boolean;
         profilePicPrivacyToken: boolean;

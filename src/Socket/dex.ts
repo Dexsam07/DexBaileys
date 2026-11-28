@@ -15,6 +15,11 @@ import {
 	addStickerExif,
 	assertViewOnceDownloadable,
 	type AutoStatusOptions,
+	classifyDisconnect,
+	createGuard,
+	type GuardOptions,
+	toVoiceNote,
+	type VoiceNoteOptions,
 	buildStickerReaction,
 	createAutoStatus,
 	createDeleteWatcher,
@@ -384,6 +389,27 @@ export const makeDexHelpers = (sock: DexBase, logger: SocketConfig['logger'], sh
 			await sock.relayMessage(jid, message.message!, { messageId: message.key.id! })
 			return message
 		},
+
+		/** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
+		sendVoiceNote: async (
+			jid: string,
+			audio: Buffer,
+			options: MiscMessageGenerationOptions & VoiceNoteOptions = {}
+		) => {
+			const { ffmpegPath, bitrate, maxSeconds, ...sendOptions } = options
+			const voice = await toVoiceNote(audio, { ffmpegPath, bitrate, maxSeconds })
+			return sock.sendMessage(
+				jid,
+				{ audio: voice.data, ptt: true, mimetype: voice.mimetype, seconds: voice.seconds, waveform: voice.waveform },
+				sendOptions
+			)
+		},
+
+		/** a sending guard: warm-up limit, new-chat cap, human gaps and an automatic pause on warning signs */
+		createGuard: (options?: GuardOptions) => createGuard(sock, sock.ev, options),
+
+		/** what a `connection.update` close error means and what to do about it */
+		classifyDisconnect,
 
 		/** experimental: content hidden behind a tap-to-reveal blur */
 		sendSpoiler: (jid: string, content: AnyMessageContent, options: MiscMessageGenerationOptions = {}) =>

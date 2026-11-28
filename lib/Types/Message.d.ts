@@ -159,6 +159,8 @@ export type AnyMediaMessageContent = (({
     ptt?: boolean;
     /** optionally tell the duration of the audio */
     seconds?: number;
+    /** 64 loudness bars (0 to 100) shown on a voice note; worked out automatically when left out */
+    waveform?: Uint8Array;
 } | ({
     sticker: WAMediaUpload;
     isAnimated?: boolean;

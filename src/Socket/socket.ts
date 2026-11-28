@@ -46,6 +46,7 @@ import {
 	signedKeyPair,
 	xmppSignedPreKey,
 	clearWaWebVersionCache,
+	createOfflineDrainWatch,
 	resolveWaWebVersion
 } from '../Utils'
 import {
@@ -681,6 +682,7 @@ export const makeSocket = (config: SocketConfig) => {
 		}
 
 		clearInterval(keepAliveReq)
+		offlineDrain.stop()
 		clearTimeout(qrTimer)
 
 		ws.removeAllListeners('close')
@@ -1145,18 +1147,32 @@ export const makeSocket = (config: SocketConfig) => {
 		ev.emit('connection.update', { connection: 'connecting', receivedPendingNotifications: false, qr: undefined })
 	})
 
+	// fires once: when the server finishes the offline replay, or when it never does
+	const offlineDrain = createOfflineDrainWatch(
+		status => {
+			if (status === 'timeout') {
+				logger.warn('the server did not finish the offline replay in time, releasing held events')
+			}
+
+			if (didStartBuffer) {
+				ev.flush()
+				logger.trace('flushed events for initial buffer')
+			}
+
+			ev.emit('connection.update', { receivedPendingNotifications: true })
+		},
+		{ timeoutMs: config.offlineDrainTimeoutMs ?? 60_000 }
+	)
+	ws.on('CB:success', () => offlineDrain.start())
+	ws.on('CB:ib,,offline_preview', () => offlineDrain.touch())
+
 	// called when all offline notifs are handled
 	ws.on('CB:ib,,offline', (node: BinaryNode) => {
 		const child = getBinaryNodeChild(node, 'offline')
 		const offlineNotifs = +(child?.attrs.count || 0)
 
 		logger.info(`handled ${offlineNotifs} offline messages/notifications`)
-		if (didStartBuffer) {
-			ev.flush()
-			logger.trace('flushed events for initial buffer')
-		}
-
-		ev.emit('connection.update', { receivedPendingNotifications: true })
+		offlineDrain.complete()
 	})
 
 	// update credentials when required

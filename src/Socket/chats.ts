@@ -141,6 +141,8 @@ export const makeChatsSocket = (config: SocketConfig) => {
 	// Collections blocked on missing app state sync keys (mirrors WA Web's "Blocked" state).
 	// When a key arrives via APP_STATE_SYNC_KEY_SHARE, these are re-synced.
 	const blockedCollections = new Set<WAPatchName>()
+	/** set by the layer that can send peer messages; asked when a collection is parked on a missing key */
+	let missingAppStateKeyHandler: ((keyIds: string[]) => void) | undefined
 
 	const placeholderResendCache =
 		config.placeholderResendCache ||
@@ -720,6 +722,14 @@ export const makeChatsSocket = (config: SocketConfig) => {
 								)
 								blockedCollections.add(name)
 								collectionsToHandle.delete(name)
+								const missingKeyId = error?.data?.keyId
+								if (typeof missingKeyId === 'string' && missingKeyId) {
+									try {
+										missingAppStateKeyHandler?.([missingKeyId])
+									} catch (handlerError) {
+										logger.warn({ handlerError }, 'missing app state key handler failed')
+									}
+								}
 							} else if (isMissingKeyError(error)) {
 								// Retry with a snapshot which may use a different key.
 								logger.info(
@@ -1496,6 +1506,9 @@ export const makeChatsSocket = (config: SocketConfig) => {
 
 	return {
 		...sock,
+		setMissingAppStateKeyHandler: (handler: ((keyIds: string[]) => void) | undefined) => {
+			missingAppStateKeyHandler = handler
+		},
 		serverProps,
 		createCallLink,
 		getBotListV2,
