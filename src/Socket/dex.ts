@@ -17,6 +17,12 @@ import {
 	type AutoStatusOptions,
 	classifyDisconnect,
 	createGuard,
+	createOutbox,
+	createWebhook,
+	type OutboxOptions,
+	waitForReply,
+	type WaitForReplyOptions,
+	type WebhookOptions,
 	type GuardOptions,
 	toVoiceNote,
 	type VoiceNoteOptions,
@@ -613,7 +619,28 @@ export const makeDexHelpers = (sock: DexBase, logger: SocketConfig['logger'], sh
 		autoStatus: (options: AutoStatusOptions = {}) => createAutoStatus(sock, options, { download }),
 
 		/** a queue that spaces out sendMessage calls, see createSendQueue */
-		createSendQueue: (options?: SendQueueOptions) => createSendQueue(sock, options)
+		createSendQueue: (options?: SendQueueOptions) => createSendQueue(sock, options),
+
+		/** wait for the next message in a chat (typed text or a tapped button); undefined when the time is up */
+		waitForReply: (jid: string, options: WaitForReplyOptions = {}) =>
+			waitForReply(sock.ev, jid, { sameUser: (a, b) => isSameUser(a, b, lookup), ...options }),
+
+		/** send a question, then wait for the answer; by default only an answer from `options.from` counts */
+		ask: async (
+			jid: string,
+			question: string | AnyMessageContent,
+			options: WaitForReplyOptions & { sendOptions?: MiscMessageGenerationOptions } = {}
+		) => {
+			const { sendOptions, ...waitOptions } = options
+			await sock.sendMessage(jid, typeof question === 'string' ? { text: question } : question, sendOptions)
+			return waitForReply(sock.ev, jid, { sameUser: (a, b) => isSameUser(a, b, lookup), ...waitOptions })
+		},
+
+		/** messages sent while offline wait and go out when the connection is back */
+		createOutbox: (options?: OutboxOptions) => createOutbox(sock, options),
+
+		/** connect a website or shop: incoming messages go to a URL, POST /send sends a message */
+		createWebhook: (options: WebhookOptions) => createWebhook(sock, options)
 	}
 }
 

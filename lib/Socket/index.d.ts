@@ -158,6 +158,41 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         clear: () => void;
         idle: () => Promise<void>;
     };
+    waitForReply: (jid: string, options?: import("../index.js").WaitForReplyOptions) => Promise<import("../index.js").ReplyResult | undefined>;
+    ask: (jid: string, question: string | import("../index.js").AnyMessageContent, options?: import("../index.js").WaitForReplyOptions & {
+        sendOptions?: import("../index.js").MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ReplyResult | undefined>;
+    createOutbox: (options?: import("../index.js").OutboxOptions) => {
+        send: (jid: string, content: import("../index.js").AnyMessageContent, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").OutboxResult>;
+        flush: () => Promise<number>;
+        setOnline: (value: boolean) => void;
+        pending: () => {
+            id: string;
+            jid: string;
+            content: import("../index.js").AnyMessageContent;
+            options?: import("../index.js").MiscMessageGenerationOptions;
+            queuedAt: number;
+            attempts: number;
+            lastError?: string;
+        }[];
+        size: () => number;
+        cancel: (id: string) => Promise<boolean>;
+        clear: () => Promise<void>;
+        on: (event: "queued" | "sent" | "dropped" | "flushed", listener: (...args: any[]) => void) => () => import("events")<[never]>;
+        ready: Promise<void>;
+        stop: () => void;
+    };
+    createWebhook: (options: import("../index.js").WebhookOptions) => {
+        handle: (req: import("http").IncomingMessage, res: import("http").ServerResponse) => Promise<void>;
+        listening: Promise<number> | undefined;
+        stats: () => {
+            forwarded: number;
+            forwardFailed: number;
+            received: number;
+            rejected: number;
+        };
+        close: () => Promise<void>;
+    };
     groupParticipantsUpdate: (jid: string, participants: string[], action: import("../index.js").ParticipantAction) => Promise<{
         status: string;
         jid: string | undefined;

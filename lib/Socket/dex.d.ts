@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import type { Transform } from 'stream';
 import type { AnyMediaMessageContent, AnyMessageContent, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
-import { type AutoStatusOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
+import { type AutoStatusOptions, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import { makeCommunitiesSocket } from './communities.js';
 export type StickerReactionOptions = {
@@ -248,6 +248,45 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
         clear: () => void;
         idle: () => Promise<void>;
     };
+    /** wait for the next message in a chat (typed text or a tapped button); undefined when the time is up */
+    waitForReply: (jid: string, options?: WaitForReplyOptions) => Promise<import("../index.js").ReplyResult | undefined>;
+    /** send a question, then wait for the answer; by default only an answer from `options.from` counts */
+    ask: (jid: string, question: string | AnyMessageContent, options?: WaitForReplyOptions & {
+        sendOptions?: MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ReplyResult | undefined>;
+    /** messages sent while offline wait and go out when the connection is back */
+    createOutbox: (options?: OutboxOptions) => {
+        send: (jid: string, content: AnyMessageContent, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").OutboxResult>;
+        flush: () => Promise<number>;
+        setOnline: (value: boolean) => void;
+        pending: () => {
+            id: string;
+            jid: string;
+            content: AnyMessageContent;
+            options?: MiscMessageGenerationOptions;
+            queuedAt: number;
+            attempts: number;
+            lastError?: string;
+        }[];
+        size: () => number;
+        cancel: (id: string) => Promise<boolean>;
+        clear: () => Promise<void>;
+        on: (event: "queued" | "sent" | "dropped" | "flushed", listener: (...args: any[]) => void) => () => import("events")<[never]>;
+        ready: Promise<void>;
+        stop: () => void;
+    };
+    /** connect a website or shop: incoming messages go to a URL, POST /send sends a message */
+    createWebhook: (options: WebhookOptions) => {
+        handle: (req: import("http").IncomingMessage, res: import("http").ServerResponse) => Promise<void>;
+        listening: Promise<number> | undefined;
+        stats: () => {
+            forwarded: number;
+            forwardFailed: number;
+            received: number;
+            rejected: number;
+        };
+        close: () => Promise<void>;
+    };
 };
 /** DexBaileys helpers on top of the regular socket */
 export declare const makeDexSocket: (config: SocketConfig) => {
@@ -455,6 +494,45 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         readonly size: number;
         clear: () => void;
         idle: () => Promise<void>;
+    };
+    /** wait for the next message in a chat (typed text or a tapped button); undefined when the time is up */
+    waitForReply: (jid: string, options?: WaitForReplyOptions) => Promise<import("../index.js").ReplyResult | undefined>;
+    /** send a question, then wait for the answer; by default only an answer from `options.from` counts */
+    ask: (jid: string, question: string | AnyMessageContent, options?: WaitForReplyOptions & {
+        sendOptions?: MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ReplyResult | undefined>;
+    /** messages sent while offline wait and go out when the connection is back */
+    createOutbox: (options?: OutboxOptions) => {
+        send: (jid: string, content: AnyMessageContent, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").OutboxResult>;
+        flush: () => Promise<number>;
+        setOnline: (value: boolean) => void;
+        pending: () => {
+            id: string;
+            jid: string;
+            content: AnyMessageContent;
+            options?: MiscMessageGenerationOptions;
+            queuedAt: number;
+            attempts: number;
+            lastError?: string;
+        }[];
+        size: () => number;
+        cancel: (id: string) => Promise<boolean>;
+        clear: () => Promise<void>;
+        on: (event: "queued" | "sent" | "dropped" | "flushed", listener: (...args: any[]) => void) => () => import("events")<[never]>;
+        ready: Promise<void>;
+        stop: () => void;
+    };
+    /** connect a website or shop: incoming messages go to a URL, POST /send sends a message */
+    createWebhook: (options: WebhookOptions) => {
+        handle: (req: import("http").IncomingMessage, res: import("http").ServerResponse) => Promise<void>;
+        listening: Promise<number> | undefined;
+        stats: () => {
+            forwarded: number;
+            forwardFailed: number;
+            received: number;
+            rejected: number;
+        };
+        close: () => Promise<void>;
     };
     groupParticipantsUpdate: (jid: string, participants: string[], action: import("../index.js").ParticipantAction) => Promise<{
         status: string;

@@ -1,12 +1,12 @@
 <div align="center">
 
-# DexBaileys — v1.8.0
+# DexBaileys — v1.9.0
 
 **Fast, clean WhatsApp Web library for Node.js — buttons, photo reactions, channels, status and LID helpers built in.**
 
 Maintained by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
-[![Version](https://img.shields.io/badge/version-1.8.0-blue)](https://github.com/Dexsam07/DexBaileys)
+[![Version](https://img.shields.io/badge/version-1.9.0-blue)](https://github.com/Dexsam07/DexBaileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![Channel](https://img.shields.io/badge/WhatsApp-DEX%20SHYAM%20TECH-25D366)](https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o)
@@ -589,7 +589,82 @@ await sock.sendVoiceNote(jid, mp3Buffer, { maxSeconds: 60, quoted: msg })
 
 ---
 
-### 33. More built in
+### 33. Wait for a reply
+**File:** `src/Utils/dex-smart.ts`, `src/Socket/dex.ts`
+
+Ask something and wait for that user's next message or button tap. Good for step-by-step menus, forms and quizzes.
+
+```js
+const answer = await sock.ask(jid, 'Aapka naam kya hai?', { from: sender, timeoutMs: 30000 })
+if (!answer) return sock.sendMessage(jid, { text: 'Time khatam' })
+await sock.sendMessage(jid, { text: `Welcome, ${answer.text}!` })
+
+// or only wait
+const reply = await sock.waitForReply(jid, { from: sender, quotedId: sent.key.id, filter: (m, text) => /^\d+$/.test(text) })
+```
+
+`from` also matches when WhatsApp shows the sender as a LID. The result is `undefined` when the time is up.
+
+---
+
+### 34. Message store that survives a restart
+**File:** `src/Utils/dex-smart.ts`
+
+Messages are kept in one SQLite file, so `getMessage` (retries, poll results) and anti-delete still work after a restart. Needs Node 22.5 or newer.
+
+```js
+import makeWASocket, { createMessageStore } from 'dexbaileys'
+
+const store = await createMessageStore('./messages.db', { max: 20000, ttlMs: 7 * 24 * 60 * 60 * 1000 })
+const sock = makeWASocket({ auth: state, getMessage: store.getMessage })
+store.bind(sock.ev)
+
+store.load(jid, id)      // the full stored message
+store.recent(jid, 20)    // newest first
+```
+
+---
+
+### 35. Outbox
+**File:** `src/Utils/dex-smart.ts`, `src/Socket/dex.ts`
+
+A message sent while the bot is offline waits (in a file, so a restart does not lose it) and goes out when the connection is back.
+
+```js
+const outbox = sock.createOutbox({ file: './outbox.json' })
+const result = await outbox.send(jid, { text: 'Order confirm ho gaya' })   // { status: 'sent' | 'queued' }
+outbox.on('flushed', count => console.log(count, 'sent'))
+```
+
+> A send that failed half way may already have reached WhatsApp, so a retry can in rare cases deliver a message twice.
+
+---
+
+### 36. Webhook bridge
+**File:** `src/Utils/dex-smart.ts`, `src/Socket/dex.ts`
+
+Connect a website or shop. Incoming messages are POSTed to your URL (signed), and your site can send a message with one HTTP request.
+
+```js
+const hook = sock.createWebhook({
+  secret: process.env.HOOK_SECRET,   // required, at least 16 characters
+  url: 'https://mystore.com/wa',     // incoming messages go here (optional)
+  port: 3000, host: '0.0.0.0'        // POST /send is served here (optional)
+})
+```
+
+```bash
+curl -X POST http://localhost:3000/send -H "x-dex-secret: $HOOK_SECRET" \
+  -H "content-type: application/json" -d '{"to":"919876543210","text":"Naya order #1024"}'
+```
+
+- Without the right `x-dex-secret` the answer is 401 and nothing is sent. Keep the secret in an environment variable, never in the code.
+- Outgoing calls carry `x-dex-signature` (sha256 HMAC of the body); check it with `signWebhookBody(body, secret)`.
+- 30 messages a minute by default (`sendPerMinute`); text only. Pass `send: outbox.send` to use the outbox.
+
+---
+
+### 37. More built in
 
 - Encrypted message edits are decrypted and emitted as `messages.update`
 - `makeInMemoryStore` is included (bounded history, JSON snapshot)
@@ -684,7 +759,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 
 <div align="center">
 
-**DexBaileys v1.8.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
+**DexBaileys v1.9.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
 
 MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 
