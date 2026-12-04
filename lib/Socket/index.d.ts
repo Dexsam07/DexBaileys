@@ -193,6 +193,12 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         };
         close: () => Promise<void>;
     };
+    sendButtons: (jid: string, content: import("../index.js").EasyButtonsContent, options?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    sendInteractiveMessage: (jid: string, content: import("../index.js").EasyButtonsContent, options?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    choose: (jid: string, content: import("../index.js").EasyButtonsContent, options?: import("../index.js").WaitForReplyOptions & {
+        sendOptions?: import("../index.js").MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ChooseResult | undefined>;
+    getButtonReplyId: (message: import("../index.js").WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
     groupParticipantsUpdate: (jid: string, participants: string[], action: import("../index.js").ParticipantAction) => Promise<{
         status: string;
         jid: string | undefined;

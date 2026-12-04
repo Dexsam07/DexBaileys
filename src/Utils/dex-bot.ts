@@ -351,7 +351,8 @@ export const getMessageText = (message: proto.IMessage | null | undefined): stri
 	const flow = content.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson
 	if (flow) {
 		try {
-			const id = JSON.parse(flow)?.id
+			const params = JSON.parse(flow)
+			const id = params?.id ?? params?.selectedId ?? params?.selected_id ?? params?.selectedRowId
 			if (typeof id === 'string' && id) return id
 		} catch {}
 	}

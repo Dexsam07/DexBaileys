@@ -1,12 +1,12 @@
 <div align="center">
 
-# DexBaileys — v1.9.0
+# DexBaileys — v1.10.0
 
 **Fast, clean WhatsApp Web library for Node.js — buttons, photo reactions, channels, status and LID helpers built in.**
 
 Maintained by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
-[![Version](https://img.shields.io/badge/version-1.9.0-blue)](https://github.com/Dexsam07/DexBaileys)
+[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/Dexsam07/DexBaileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![Channel](https://img.shields.io/badge/WhatsApp-DEX%20SHYAM%20TECH-25D366)](https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o)
@@ -664,7 +664,37 @@ curl -X POST http://localhost:3000/send -H "x-dex-secret: $HOOK_SECRET" \
 
 ---
 
-### 37. More built in
+### 37. Easy buttons with a text fallback
+**File:** `src/Utils/dex-buttons.ts`, `src/Socket/dex.ts`
+
+One call for every button kind. A button can be a plain string, `{ id, text }`, `{ url }`, `{ copy }`, `{ call }`, `{ sections }` or a raw `{ name, buttonParamsJson }`. `buttons`, `interactiveButtons` and `nativeFlow` are the same list.
+
+```js
+const res = await sock.sendButtons(jid, {
+  title: 'DEMON-MD', text: 'Kya chahiye?', footer: 'by Shyam',
+  image: 'https://example.com/menu.jpg',            // optional
+  buttons: [
+    { id: '.menu', text: 'Menu' },
+    { copy: 'ABC123', text: 'Copy code' },
+    { url: 'https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o', text: 'Channel' }
+  ]
+})
+res.sentAs   // 'buttons', or 'text' when a numbered text menu was sent instead
+
+// send buttons and wait for the pick: a tap, the number, or the label typed out
+const pick = await sock.choose(jid, { text: 'Pakka delete karu?', buttons: ['Haan', 'Nahi'] }, { from: sender, timeoutMs: 30000 })
+if (pick?.id === 'Haan') { /* ... */ }
+
+sock.getButtonReplyId(msg)   // id of the tapped button or list row
+```
+
+`sock.sendInteractiveMessage` is the same call under the name many bots already use.
+
+> The text menu goes out when sending the buttons fails. If WhatsApp accepts the message but a phone does not draw the buttons, the library cannot know that.
+
+---
+
+### 38. More built in
 
 - Encrypted message edits are decrypted and emitted as `messages.update`
 - `makeInMemoryStore` is included (bounded history, JSON snapshot)
@@ -759,7 +789,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 
 <div align="center">
 
-**DexBaileys v1.9.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
+**DexBaileys v1.10.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
 
 MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 

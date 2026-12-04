@@ -16,7 +16,11 @@ import {
 	assertViewOnceDownloadable,
 	type AutoStatusOptions,
 	classifyDisconnect,
+	chooseWithButtons,
 	createGuard,
+	type EasyButtonsContent,
+	getButtonReplyId,
+	sendButtons,
 	createOutbox,
 	createWebhook,
 	type OutboxOptions,
@@ -640,7 +644,25 @@ export const makeDexHelpers = (sock: DexBase, logger: SocketConfig['logger'], sh
 		createOutbox: (options?: OutboxOptions) => createOutbox(sock, options),
 
 		/** connect a website or shop: incoming messages go to a URL, POST /send sends a message */
-		createWebhook: (options: WebhookOptions) => createWebhook(sock, options)
+		createWebhook: (options: WebhookOptions) => createWebhook(sock, options),
+
+		/** buttons in one call (any button shape); a numbered text menu goes out when buttons cannot be sent */
+		sendButtons: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) =>
+			sendButtons(sock, jid, content, options),
+
+		/** same as sendButtons, under the name many bots already use */
+		sendInteractiveMessage: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) =>
+			sendButtons(sock, jid, content, options),
+
+		/** send buttons and wait for the pick: a tap, the number from the text menu, or the label typed out */
+		choose: (
+			jid: string,
+			content: EasyButtonsContent,
+			options: WaitForReplyOptions & { sendOptions?: MiscMessageGenerationOptions } = {}
+		) => chooseWithButtons(sock, jid, content, { sameUser: (a, b) => isSameUser(a, b, lookup), ...options }),
+
+		/** id of the button or list row a user tapped */
+		getButtonReplyId
 	}
 }
 

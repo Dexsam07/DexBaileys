@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import type { Transform } from 'stream';
 import type { AnyMediaMessageContent, AnyMessageContent, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
-import { type AutoStatusOptions, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
+import { type AutoStatusOptions, type EasyButtonsContent, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import { makeCommunitiesSocket } from './communities.js';
 export type StickerReactionOptions = {
@@ -287,6 +287,16 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
         };
         close: () => Promise<void>;
     };
+    /** buttons in one call (any button shape); a numbered text menu goes out when buttons cannot be sent */
+    sendButtons: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** same as sendButtons, under the name many bots already use */
+    sendInteractiveMessage: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** send buttons and wait for the pick: a tap, the number from the text menu, or the label typed out */
+    choose: (jid: string, content: EasyButtonsContent, options?: WaitForReplyOptions & {
+        sendOptions?: MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ChooseResult | undefined>;
+    /** id of the button or list row a user tapped */
+    getButtonReplyId: (message: WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
 };
 /** DexBaileys helpers on top of the regular socket */
 export declare const makeDexSocket: (config: SocketConfig) => {
@@ -534,6 +544,16 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         };
         close: () => Promise<void>;
     };
+    /** buttons in one call (any button shape); a numbered text menu goes out when buttons cannot be sent */
+    sendButtons: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** same as sendButtons, under the name many bots already use */
+    sendInteractiveMessage: (jid: string, content: EasyButtonsContent, options?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** send buttons and wait for the pick: a tap, the number from the text menu, or the label typed out */
+    choose: (jid: string, content: EasyButtonsContent, options?: WaitForReplyOptions & {
+        sendOptions?: MiscMessageGenerationOptions;
+    }) => Promise<import("../index.js").ChooseResult | undefined>;
+    /** id of the button or list row a user tapped */
+    getButtonReplyId: (message: WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
     groupParticipantsUpdate: (jid: string, participants: string[], action: import("../index.js").ParticipantAction) => Promise<{
         status: string;
         jid: string | undefined;
