@@ -99,6 +99,8 @@ export interface NewsletterMetadata {
 		count: number
 	}[]
 	mute_state?: 'ON' | 'OFF'
+	/** this account's role in the channel: OWNER, ADMIN, SUBSCRIBER or GUEST */
+	role?: NewsletterViewRole
 	thread_metadata?: {
 		creation_time?: number
 		name?: string

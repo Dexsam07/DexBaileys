@@ -25,6 +25,21 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         backgroundColor?: string;
         font?: number;
     }) => Promise<import("../index.js").WAMessage>;
+    postGroupStatus: (target: string | string[] | "all", content: import("../index.js").AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number;
+        gapMs?: number;
+        waitMs?: number;
+        max?: number;
+        skipCheck?: boolean;
+        onResult?: (result: import("../index.js").GroupStatusResult) => void;
+    }) => Promise<import("../index.js").GroupStatusResult[]>;
+    describeGroupStatusResult: (result: import("../index.js").GroupStatusResult) => string;
+    sendChannelStatus: (jid: string, content: import("../index.js").AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number;
+        waitMs?: number;
+    }) => Promise<import("../index.js").ChannelStatusResult>;
     sendVoiceNote: (jid: string, audio: Buffer, options?: import("../index.js").MiscMessageGenerationOptions & import("../index.js").VoiceNoteOptions) => Promise<import("../index.js").WAMessage | undefined>;
     createGuard: (options?: import("../index.js").GuardOptions) => {
         send: <T = import("../index.js").WAMessage | undefined>(jid: string, content: import("../index.js").AnyMessageContent, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<T>;

@@ -49,11 +49,12 @@ const parseNewsletterCreateResponse = (response: NewsletterCreateResponse): News
 			id: thread.picture.id,
 			directPath: thread.picture.direct_path
 		},
-		mute_state: viewer.mute
+		mute_state: viewer?.mute,
+		role: viewer?.role
 	}
 }
 
-const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => {
+export const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => {
 	if (typeof result !== 'object' || result === null) {
 		return null
 	}
@@ -61,16 +62,14 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 	// Already-flat shape: { id, name, invite, ... }
 	if ('id' in result && typeof result.id === 'string') {
 		// If it also has thread_metadata, parse it properly rather than returning raw.
-		const r = result as Record<string, unknown>
-		if (r.thread_metadata && typeof r.thread_metadata === 'object') {
-			return parseNewsletterCreateResponse(result as NewsletterCreateResponse)
+		// With thread_metadata it is the raw shape: handled below, where partial data cannot crash.
+		if (!(result as Record<string, unknown>).thread_metadata) {
+			return result as NewsletterMetadata
 		}
-
-		return result as NewsletterMetadata
 	}
 
 	// Wrapped in result key (legacy)
-	if ('result' in result && typeof result.result === 'object' && result.result !== null) {
+	if (!('thread_metadata' in result) && 'result' in result && typeof result.result === 'object' && result.result !== null) {
 		return parseNewsletterMetadata(result.result)
 	}
 
@@ -92,7 +91,9 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 				invite: thread.invite as string | undefined,
 				description: (thread.description as Record<string, unknown> | undefined)?.text as string | undefined,
 				subscribers: thread.subscribers_count ? parseInt(thread.subscribers_count as string, 10) : undefined,
-				verification: thread.verification as 'VERIFIED' | 'UNVERIFIED' | undefined
+				verification: thread.verification as 'VERIFIED' | 'UNVERIFIED' | undefined,
+				mute_state: (r.viewer_metadata as { mute?: 'ON' | 'OFF' } | undefined)?.mute,
+				role: (r.viewer_metadata as { role?: NewsletterMetadata['role'] } | undefined)?.role
 			}
 		}
 	}

@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import type { Transform } from 'stream';
-import type { AnyMediaMessageContent, AnyMessageContent, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
-import { type AutoStatusOptions, type EasyButtonsContent, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
+import type { AnyMediaMessageContent, AnyMessageContent, GroupMetadata, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
+import { type AutoStatusOptions, type ChannelStatusResult, type GroupStatusResult, type EasyButtonsContent, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import { makeCommunitiesSocket } from './communities.js';
 export type StickerReactionOptions = {
@@ -80,6 +80,34 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
         backgroundColor?: string;
         font?: number;
     }) => Promise<WAMessage>;
+    /**
+     * Post one status to one group, many groups or every group ('all') and get an honest result per group.
+     * The media is uploaded once. Groups where WhatsApp does not allow it are skipped with the reason.
+     */
+    postGroupStatus: (target: string | string[] | "all", content: AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number;
+        /** pause between groups, default 2000 ms */
+        gapMs?: number;
+        /** how long to wait for WhatsApp to refuse each one, default 4000 ms, 0 = do not wait */
+        waitMs?: number;
+        /** most groups in one call, default 50 */
+        max?: number;
+        /** skip the member / admin-only check */
+        skipCheck?: boolean;
+        onResult?: (result: GroupStatusResult) => void;
+    }) => Promise<GroupStatusResult[]>;
+    /** one plain sentence for a postGroupStatus result */
+    describeGroupStatusResult: (result: GroupStatusResult) => string;
+    /**
+     * Post a 24-hour status on a channel this account owns or is an admin of:
+     * text, photo, video, audio / voice note or sticker. Never throws for a refusal: read `ok`.
+     */
+    sendChannelStatus: (jid: string, content: AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number; /** wait for WhatsApp's answer, default 20000 ms */
+        waitMs?: number;
+    }) => Promise<ChannelStatusResult>;
     /** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
     sendVoiceNote: (jid: string, audio: Buffer, options?: MiscMessageGenerationOptions & VoiceNoteOptions) => Promise<WAMessage | undefined>;
     /** a sending guard: warm-up limit, new-chat cap, human gaps and an automatic pause on warning signs */
@@ -162,9 +190,9 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
     }>;
     /** group metadata cache, kept fresh from the socket's group events */
     groupCache: {
-        get: (jid: string, force?: boolean) => Promise<import("../index.js").GroupMetadata>;
-        lookup: (jid: string) => import("../index.js").GroupMetadata | undefined;
-        set: (data: import("../index.js").GroupMetadata) => void;
+        get: (jid: string, force?: boolean) => Promise<GroupMetadata>;
+        lookup: (jid: string) => GroupMetadata | undefined;
+        set: (data: GroupMetadata) => void;
         delete: (jid: string) => boolean;
         clear: () => void;
         size: () => number;
@@ -172,10 +200,10 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
             on: (event: any, listener: (arg: any) => void) => void;
             off: (event: any, listener: (arg: any) => void) => void;
         }) => () => void;
-        setFetcher: (fetch: (jid: string) => Promise<import("../index.js").GroupMetadata>) => void;
+        setFetcher: (fetch: (jid: string) => Promise<GroupMetadata>) => void;
     };
     /** group metadata from the cache (asks WhatsApp only when it is missing or `fresh` is true) */
-    getGroup: (jid: string, fresh?: boolean) => Promise<import("../index.js").GroupMetadata>;
+    getGroup: (jid: string, fresh?: boolean) => Promise<GroupMetadata>;
     /** JIDs of the group's admins */
     groupAdmins: (jid: string) => Promise<string[]>;
     /** is `user` an admin of the group? works with a number, a JID or a LID */
@@ -337,6 +365,34 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         backgroundColor?: string;
         font?: number;
     }) => Promise<WAMessage>;
+    /**
+     * Post one status to one group, many groups or every group ('all') and get an honest result per group.
+     * The media is uploaded once. Groups where WhatsApp does not allow it are skipped with the reason.
+     */
+    postGroupStatus: (target: string | string[] | "all", content: AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number;
+        /** pause between groups, default 2000 ms */
+        gapMs?: number;
+        /** how long to wait for WhatsApp to refuse each one, default 4000 ms, 0 = do not wait */
+        waitMs?: number;
+        /** most groups in one call, default 50 */
+        max?: number;
+        /** skip the member / admin-only check */
+        skipCheck?: boolean;
+        onResult?: (result: GroupStatusResult) => void;
+    }) => Promise<GroupStatusResult[]>;
+    /** one plain sentence for a postGroupStatus result */
+    describeGroupStatusResult: (result: GroupStatusResult) => string;
+    /**
+     * Post a 24-hour status on a channel this account owns or is an admin of:
+     * text, photo, video, audio / voice note or sticker. Never throws for a refusal: read `ok`.
+     */
+    sendChannelStatus: (jid: string, content: AnyMessageContent, options?: {
+        backgroundColor?: string;
+        font?: number; /** wait for WhatsApp's answer, default 20000 ms */
+        waitMs?: number;
+    }) => Promise<ChannelStatusResult>;
     /** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
     sendVoiceNote: (jid: string, audio: Buffer, options?: MiscMessageGenerationOptions & VoiceNoteOptions) => Promise<WAMessage | undefined>;
     /** a sending guard: warm-up limit, new-chat cap, human gaps and an automatic pause on warning signs */
@@ -419,9 +475,9 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     }>;
     /** group metadata cache, kept fresh from the socket's group events */
     groupCache: {
-        get: (jid: string, force?: boolean) => Promise<import("../index.js").GroupMetadata>;
-        lookup: (jid: string) => import("../index.js").GroupMetadata | undefined;
-        set: (data: import("../index.js").GroupMetadata) => void;
+        get: (jid: string, force?: boolean) => Promise<GroupMetadata>;
+        lookup: (jid: string) => GroupMetadata | undefined;
+        set: (data: GroupMetadata) => void;
         delete: (jid: string) => boolean;
         clear: () => void;
         size: () => number;
@@ -429,10 +485,10 @@ export declare const makeDexSocket: (config: SocketConfig) => {
             on: (event: any, listener: (arg: any) => void) => void;
             off: (event: any, listener: (arg: any) => void) => void;
         }) => () => void;
-        setFetcher: (fetch: (jid: string) => Promise<import("../index.js").GroupMetadata>) => void;
+        setFetcher: (fetch: (jid: string) => Promise<GroupMetadata>) => void;
     };
     /** group metadata from the cache (asks WhatsApp only when it is missing or `fresh` is true) */
-    getGroup: (jid: string, fresh?: boolean) => Promise<import("../index.js").GroupMetadata>;
+    getGroup: (jid: string, fresh?: boolean) => Promise<GroupMetadata>;
     /** JIDs of the group's admins */
     groupAdmins: (jid: string) => Promise<string[]>;
     /** is `user` an admin of the group? works with a number, a JID or a LID */
@@ -564,9 +620,9 @@ export declare const makeDexSocket: (config: SocketConfig) => {
         jid: string | undefined;
     }[]>;
     groupLeave: (id: string) => Promise<void>;
-    communityMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
-    communityCreate: (subject: string, body: string) => Promise<import("../index.js").GroupMetadata | null>;
-    communityCreateGroup: (subject: string, participants: string[], parentCommunityJid: string) => Promise<import("../index.js").GroupMetadata | null>;
+    communityMetadata: (jid: string) => Promise<GroupMetadata>;
+    communityCreate: (subject: string, body: string) => Promise<GroupMetadata | null>;
+    communityCreateGroup: (subject: string, participants: string[], parentCommunityJid: string) => Promise<GroupMetadata | null>;
     communityLeave: (id: string) => Promise<void>;
     communityUpdateSubject: (jid: string, subject: string) => Promise<void>;
     communityLinkGroup: (groupJid: string, parentCommunityJid: string) => Promise<void>;
@@ -600,13 +656,13 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     communityAcceptInvite: (code: string) => Promise<string | undefined>;
     communityRevokeInviteV4: (communityJid: string, invitedJid: string) => Promise<boolean>;
     communityAcceptInviteV4: (key: string | WAMessageKey, inviteMessage: import("../index.js").proto.Message.IGroupInviteMessage) => Promise<any>;
-    communityGetInviteInfo: (code: string) => Promise<import("../index.js").GroupMetadata>;
+    communityGetInviteInfo: (code: string) => Promise<GroupMetadata>;
     communityToggleEphemeral: (jid: string, ephemeralExpiration: number) => Promise<void>;
     communitySettingUpdate: (jid: string, setting: "announcement" | "not_announcement" | "locked" | "unlocked") => Promise<void>;
     communityMemberAddMode: (jid: string, mode: "admin_add" | "all_member_add") => Promise<void>;
     communityJoinApprovalMode: (jid: string, mode: "on" | "off") => Promise<void>;
     communityFetchAllParticipating: () => Promise<{
-        [_: string]: import("../index.js").GroupMetadata;
+        [_: string]: GroupMetadata;
     }>;
     logger: import("../Utils/logger.js").ILogger;
     getOrderDetails: (orderId: string, tokenBase64: string) => Promise<import("../index.js").OrderDetails>;
@@ -692,8 +748,8 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     newsletterChangeOwner: (jid: string, newOwnerJid: string) => Promise<void>;
     newsletterDemote: (jid: string, userJid: string) => Promise<void>;
     newsletterDelete: (jid: string) => Promise<void>;
-    groupMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
-    groupCreate: (subject: string, participants: string[]) => Promise<import("../index.js").GroupMetadata>;
+    groupMetadata: (jid: string) => Promise<GroupMetadata>;
+    groupCreate: (subject: string, participants: string[]) => Promise<GroupMetadata>;
     groupUpdateSubject: (jid: string, subject: string) => Promise<void>;
     groupRequestParticipantsList: (jid: string) => Promise<{
         [key: string]: string;
@@ -704,13 +760,13 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     groupAcceptInvite: (code: string) => Promise<string | undefined>;
     groupRevokeInviteV4: (groupJid: string, invitedJid: string) => Promise<boolean>;
     groupAcceptInviteV4: (key: string | WAMessageKey, inviteMessage: import("../index.js").proto.Message.IGroupInviteMessage) => Promise<any>;
-    groupGetInviteInfo: (code: string) => Promise<import("../index.js").GroupMetadata>;
+    groupGetInviteInfo: (code: string) => Promise<GroupMetadata>;
     groupToggleEphemeral: (jid: string, ephemeralExpiration: number) => Promise<void>;
     groupSettingUpdate: (jid: string, setting: "announcement" | "not_announcement" | "locked" | "unlocked") => Promise<void>;
     groupMemberAddMode: (jid: string, mode: "admin_add" | "all_member_add") => Promise<void>;
     groupJoinApprovalMode: (jid: string, mode: "on" | "off") => Promise<void>;
     groupFetchAllParticipating: () => Promise<{
-        [_: string]: import("../index.js").GroupMetadata;
+        [_: string]: GroupMetadata;
     }>;
     setMissingAppStateKeyHandler: (handler: ((keyIds: string[]) => void) | undefined) => void;
     serverProps: {

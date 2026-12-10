@@ -1,12 +1,12 @@
 <div align="center">
 
-# DexBaileys — v1.10.0
+# DexBaileys — v1.11.0
 
 **Fast, clean WhatsApp Web library for Node.js — buttons, photo reactions, channels, status and LID helpers built in.**
 
 Maintained by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
-[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/Dexsam07/DexBaileys)
+[![Version](https://img.shields.io/badge/version-1.11.0-blue)](https://github.com/Dexsam07/DexBaileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![Channel](https://img.shields.io/badge/WhatsApp-DEX%20SHYAM%20TECH-25D366)](https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o)
@@ -406,6 +406,8 @@ const names = await sock.fetchUsernames(jid1, jid2) // [{ jid, username }]
 ### 22. Channel status event
 **File:** `src/Utils/dex-plus.ts`
 
+`sock.newsletterMetadata('jid', id)` also returns `role` (OWNER, ADMIN, SUBSCRIBER or GUEST) since v1.11; it is left empty when WhatsApp does not send it.
+
 ```js
 sock.ev.on('newsletter.status', status => {
 	console.log(status.id, status.message, status.viewsCount, status.reactions)
@@ -499,7 +501,7 @@ await sock.sendStickerPack(jid, {
 ---
 
 ### 28. Group status
-**File:** `src/Utils/dex-pack.ts`, `src/Socket/dex.ts`
+**File:** `src/Utils/dex-pack.ts`, `src/Utils/dex-status.ts`, `src/Socket/dex.ts`
 
 Post a status inside a group: text, photo, video, voice note or sticker.
 
@@ -509,6 +511,39 @@ await sock.sendGroupStatus(groupJid, { text: 'Good morning' }, { backgroundColor
 ```
 
 > Group status is a new WhatsApp feature. Members on an older app may not see it.
+
+**One status to many groups, with a real result for each** (v1.11)
+
+```js
+const results = await sock.postGroupStatus([groupA, groupB], { image: buffer, caption: 'Naya update' })
+// or every group the account is in (50 at most in one call, change with { max })
+const all = await sock.postGroupStatus('all', { text: 'Good morning' })
+
+for (const r of results) console.log(sock.describeGroupStatusResult(r))
+// "My Group: sent"
+// "Other Group: only admins can send in this group and this account is not an admin"
+```
+
+- The photo or video is uploaded once and reused for every group.
+- A group is skipped, with the reason, when the account is not a member, when only admins can send, or when it is the parent of a community.
+- After each send the library waits 4 seconds for WhatsApp to refuse it (`waitMs`). `ok: true` means WhatsApp did not refuse it in that time; it is not a proof that members saw it.
+- 2 seconds between groups by default (`gapMs`). Posting to many groups at once can get a number restricted.
+
+**Channel status** (the 24-hour status on your own channel, v1.11)
+
+```js
+const r = await sock.sendChannelStatus(channelJid, { text: 'Naya update aa gaya' })
+await sock.sendChannelStatus(channelJid, { image: buffer, caption: 'Photo' })
+await sock.sendChannelStatus(channelJid, { video: buffer, caption: 'Video' })
+await sock.sendChannelStatus(channelJid, { audio: buffer, mimetype: 'audio/mpeg' })
+await sock.sendChannelStatus(channelJid, { sticker: webpBuffer })
+
+if (!r.ok) console.log(r.code, r.error) // WhatsApp refused it, or did not answer in time
+```
+
+- The account must be the owner or an admin of the channel, and WhatsApp must have given that channel the status feature.
+- It never throws for a refusal. Read `ok`, `code` and `timedOut`.
+- Text is proven on a real channel. Photo, video, audio and sticker follow the same route but are not proven on a real channel yet.
 
 ---
 
@@ -789,7 +824,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 
 <div align="center">
 
-**DexBaileys v1.10.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
+**DexBaileys v1.11.0** — Maintained by Shyam Chaudhari (DEX SHYAM TECH)
 
 MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 

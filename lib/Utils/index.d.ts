@@ -30,4 +30,5 @@ export * from './dex-pack.js';
 export * from './dex-guard.js';
 export * from './dex-smart.js';
 export * from './dex-buttons.js';
+export * from './dex-status.js';
 //# sourceMappingURL=index.d.ts.map

@@ -5,6 +5,7 @@ import { DEFAULT_CONNECTION_CONFIG } from '../Defaults'
 import type {
 	AnyMediaMessageContent,
 	AnyMessageContent,
+	GroupMetadata,
 	MiscMessageGenerationOptions,
 	SocketConfig,
 	WAMediaUpload,
@@ -18,6 +19,15 @@ import {
 	classifyDisconnect,
 	chooseWithButtons,
 	createGuard,
+	buildChannelStatusMessage,
+	buildChannelStatusNode,
+	type ChannelStatusResult,
+	describeGroupStatusResult,
+	encodeNewsletterMessage,
+	readChannelStatusAck,
+	groupStatusBlock,
+	type GroupStatusResult,
+	waitForSendResult,
 	type EasyButtonsContent,
 	getButtonReplyId,
 	sendButtons,
@@ -398,6 +408,164 @@ export const makeDexHelpers = (sock: DexBase, logger: SocketConfig['logger'], sh
 			)
 			await sock.relayMessage(jid, message.message!, { messageId: message.key.id! })
 			return message
+		},
+
+		/**
+		 * Post one status to one group, many groups or every group ('all') and get an honest result per group.
+		 * The media is uploaded once. Groups where WhatsApp does not allow it are skipped with the reason.
+		 */
+		postGroupStatus: async (
+			target: string | string[] | 'all',
+			content: AnyMessageContent,
+			options: {
+				backgroundColor?: string
+				font?: number
+				/** pause between groups, default 2000 ms */
+				gapMs?: number
+				/** how long to wait for WhatsApp to refuse each one, default 4000 ms, 0 = do not wait */
+				waitMs?: number
+				/** most groups in one call, default 50 */
+				max?: number
+				/** skip the member / admin-only check */
+				skipCheck?: boolean
+				onResult?: (result: GroupStatusResult) => void
+			} = {}
+		): Promise<GroupStatusResult[]> => {
+			const { gapMs = 2000, waitMs = 4000, max = 50, skipCheck, onResult, ...contentOptions } = options
+			const known = new Map<string, GroupMetadata>()
+			let jids: string[]
+			if (target === 'all') {
+				const fetchAll = (sock as { groupFetchAllParticipating?: () => Promise<Record<string, GroupMetadata>> })
+					.groupFetchAllParticipating
+				if (!fetchAll) throw new Boom('this socket cannot list its groups', { statusCode: 501 })
+				const all = await fetchAll()
+				for (const [jid, metadata] of Object.entries(all)) known.set(jid, metadata)
+				jids = [...known.keys()]
+			} else {
+				jids = [...new Set(Array.isArray(target) ? target : [target])]
+			}
+
+			const bad = jids.find(jid => !jid?.endsWith('@g.us'))
+			if (bad !== undefined) throw new Boom('a group status can only go to a group', { statusCode: 400, data: { jid: bad } })
+			if (!jids.length) return []
+			if (jids.length > max) {
+				throw new Boom(`too many groups in one call (${jids.length}), the limit is ${max}`, { statusCode: 400 })
+			}
+
+			const inner = await generateWAMessageContent(content, {
+				...contentOptions,
+				upload: sock.waUploadToServer,
+				logger
+			} as any)
+			const me = sock.user?.lid || sock.user?.id
+			const meIds = [sock.user?.id, sock.user?.lid].filter(Boolean) as string[]
+			const isMe = async (participant: GroupMetadata['participants'][number]) => {
+				for (const id of meIds) {
+					if (await userMatches(participant, id)) return true
+				}
+
+				return false
+			}
+
+			const results: GroupStatusResult[] = []
+			for (const [index, jid] of jids.entries()) {
+				const result: GroupStatusResult = { jid, ok: false }
+				try {
+					if (!skipCheck) {
+						const metadata = known.get(jid) || (await groupCache.get(jid).catch(() => undefined))
+						if (metadata) {
+							result.subject = metadata.subject
+							result.reason = await groupStatusBlock(metadata, isMe)
+						}
+					}
+
+					if (!result.reason) {
+						const message = generateWAMessageFromContent(
+							jid,
+							buildGroupStatusMessage(inner, me ? jidNormalizedUser(me) : undefined),
+							{ userJid: sock.user?.id } as any
+						)
+						result.id = message.key.id!
+						const waiting = waitMs > 0 ? waitForSendResult(sock.ev, result.id, waitMs) : undefined
+						await sock.relayMessage(jid, message.message!, { messageId: result.id })
+						const answer = await waiting
+						if (answer?.refused) {
+							result.reason = 'refused'
+							result.code = answer.code
+						} else {
+							result.ok = true
+						}
+					}
+				} catch (error: any) {
+					result.reason = 'send-failed'
+					result.error = String(error?.message || error).slice(0, 200)
+				}
+
+				results.push(result)
+				try {
+					onResult?.(result)
+				} catch {}
+
+				if (gapMs > 0 && index < jids.length - 1 && result.id) await delay(gapMs)
+			}
+
+			return results
+		},
+
+		/** one plain sentence for a postGroupStatus result */
+		describeGroupStatusResult,
+
+		/**
+		 * Post a 24-hour status on a channel this account owns or is an admin of:
+		 * text, photo, video, audio / voice note or sticker. Never throws for a refusal: read `ok`.
+		 */
+		sendChannelStatus: async (
+			jid: string,
+			content: AnyMessageContent,
+			options: { backgroundColor?: string; font?: number; /** wait for WhatsApp's answer, default 20000 ms */ waitMs?: number } = {}
+		): Promise<ChannelStatusResult> => {
+			if (!jid?.endsWith('@newsletter')) {
+				throw new Boom('a channel status can only go to a channel (…@newsletter)', { statusCode: 400 })
+			}
+
+			const raw = sock as unknown as {
+				sendNode?: (node: any) => Promise<void>
+				waitForMessage?: (id: string, timeoutMs?: number) => Promise<any>
+			}
+			if (typeof raw.sendNode !== 'function' || typeof raw.waitForMessage !== 'function') {
+				throw new Boom('this socket cannot send a channel status', { statusCode: 501 })
+			}
+
+			const { waitMs = 20000, ...contentOptions } = options
+			// with a channel jid the media is uploaded unencrypted, the way channels need it
+			const inner = await generateWAMessageContent(content, {
+				...contentOptions,
+				jid,
+				upload: sock.waUploadToServer,
+				logger
+			} as any)
+			let built: ReturnType<typeof buildChannelStatusMessage>
+			try {
+				built = buildChannelStatusMessage(inner as Record<string, any>)
+			} catch (error: any) {
+				throw new Boom(error.message, { statusCode: 400 })
+			}
+
+			const id = generateMessageIDV2(sock.user?.id)
+			const result: ChannelStatusResult = { jid, ok: false, id, kind: built.kind }
+			const node = buildChannelStatusNode(jid, id, built.kind, encodeNewsletterMessage(built.message))
+			try {
+				const answer = raw.waitForMessage(id, waitMs)
+				answer.catch(() => {})
+				await raw.sendNode(node)
+				Object.assign(result, readChannelStatusAck(await answer))
+			} catch (error: any) {
+				const text = String(error?.message || error)
+				result.timedOut = /timed? ?out/i.test(text)
+				result.error = result.timedOut ? 'WhatsApp did not answer in time, the status may or may not be up' : text.slice(0, 200)
+			}
+
+			return result
 		},
 
 		/** send any audio (mp3, m4a, wav, a video's sound) as a real voice note with its waveform. Needs ffmpeg */
