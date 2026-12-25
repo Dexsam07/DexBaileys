@@ -1,9 +1,9 @@
-// DexBaileys protected build step.
-// tsc build ke baad lib/ ki har .js file ko obfuscate karta hai taaki code
-// human padh/edit na kar sake, lekin Node/hosting par bilkul normal chale.
-// API (exports ke naam) bilkul nahi badalta — renameGlobals band hai.
-import { readdirSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+// DexBaileys selective build step (standing pattern from v1.15.0).
+// 50 core files plain/readable, baaki 66 band — wajah aur ginti
+// PLAIN_FILES ke upar likhi hai. API (exports ke naam) bilkul nahi
+// badalta — renameGlobals band hai.
+import { readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 
@@ -12,8 +12,67 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 const BANNER =
 	`/*! DexBaileys v${pkg.version} — DEX SHYAM TECH | Shyam Chaudhari | ` +
-	`Official library: https://github.com/Dexsam07/DexBaileys — ` +
-	`code protected hai, bina permission copy/edit mat karo. */\n`;
+	`Official library: https://github.com/Dexsam07/DexBaileys */\n`;
+
+// Ginti Shyam Sir ne tay ki hai (2026-12-25): 116 main lib JS files me
+// se 50 plain, 66 band. Plain wali bot ke roz ke core raaste hain —
+// socket, message send/receive, buttons/interactive, auth/session —
+// taaki bot ki problem plain code par parkhi ja sake. Credit system
+// (dex-credit.js + Socket/dex.js wiring) aur khaas advanced hisse
+// (Signal, WAUSync, WAM, Store, dex-* features) band rehte hain.
+// Nayi file bane to yahan ginti dobara tay karo.
+const PLAIN_FILES = new Set([
+	'lib/index.js',
+	'lib/Defaults/index.js',
+	'lib/Socket/socket.js',
+	'lib/Socket/messages-send.js',
+	'lib/Socket/messages-recv.js',
+	'lib/Socket/chats.js',
+	'lib/Socket/groups.js',
+	'lib/Socket/index.js',
+	'lib/Socket/Client/index.js',
+	'lib/Socket/Client/websocket.js',
+	'lib/Socket/Client/types.js',
+	'lib/Utils/auth-utils.js',
+	'lib/Utils/use-multi-file-auth-state.js',
+	'lib/Utils/validate-connection.js',
+	'lib/Utils/noise-handler.js',
+	'lib/Utils/signal.js',
+	'lib/Utils/crypto.js',
+	'lib/Utils/messages.js',
+	'lib/Utils/decode-wa-message.js',
+	'lib/Utils/process-message.js',
+	'lib/Utils/event-buffer.js',
+	'lib/Utils/generics.js',
+	'lib/Utils/logger.js',
+	'lib/Utils/make-mutex.js',
+	'lib/Utils/dex-buttons.js',
+	'lib/Utils/interactive.js',
+	'lib/Utils/messages-media.js',
+	'lib/Utils/pre-key-manager.js',
+	'lib/Utils/message-retry-manager.js',
+	'lib/Utils/offline-node-processor.js',
+	'lib/Utils/identity-change-handler.js',
+	'lib/Utils/index.js',
+	'lib/Utils/browser-utils.js',
+	'lib/Utils/companion-reg-client-utils.js',
+	'lib/Utils/chat-utils.js',
+	'lib/Utils/lt-hash.js',
+	'lib/WABinary/constants.js',
+	'lib/WABinary/decode.js',
+	'lib/WABinary/encode.js',
+	'lib/WABinary/generic-utils.js',
+	'lib/WABinary/index.js',
+	'lib/WABinary/jid-utils.js',
+	'lib/WABinary/types.js',
+	'lib/Types/index.js',
+	'lib/Types/Auth.js',
+	'lib/Types/Contact.js',
+	'lib/Types/Events.js',
+	'lib/Types/Message.js',
+	'lib/Types/Socket.js',
+	'lib/Types/Interactive.js',
+]);
 
 const OPTIONS = {
 	compact: true,
@@ -51,39 +110,40 @@ const walk = dir =>
 		return entry.isDirectory() ? walk(path) : [path];
 	});
 
+const stripBanner = code =>
+	code.startsWith('/*! DexBaileys') ? code.slice(code.indexOf('\n') + 1) : code;
+
 const libDir = join(root, 'lib');
 const files = walk(libDir);
-let jsCount = 0;
+let plainCount = 0;
+let protectedCount = 0;
 let mapsRemoved = 0;
-let beforeBytes = 0;
-let afterBytes = 0;
 
 for (const file of files) {
 	if (file.endsWith('.map')) {
-		// Source maps me asal code hota hai — package me nahi jayenge.
 		rmSync(file);
 		mapsRemoved++;
 		continue;
 	}
-	if (!file.endsWith('.js')) continue; // .d.ts waise hi rehte hain
-	const code = readFileSync(file, 'utf8');
-	beforeBytes += Buffer.byteLength(code);
-	const result = JavaScriptObfuscator.obfuscate(code, OPTIONS).getObfuscatedCode();
-	const out = BANNER + result + '\n';
-	writeFileSync(file, out);
-	afterBytes += Buffer.byteLength(out);
-	jsCount++;
+	if (!file.endsWith('.js')) continue;
+	const rel = relative(root, file).split(sep).join('/');
+	const code = stripBanner(readFileSync(file, 'utf8'));
+	if (!PLAIN_FILES.has(rel)) {
+		const result = JavaScriptObfuscator.obfuscate(code, OPTIONS).getObfuscatedCode();
+		writeFileSync(file, BANNER + result + '\n');
+		protectedCount++;
+	} else {
+		writeFileSync(file, BANNER + code);
+		plainCount++;
+	}
 }
 
-// engine-requirements.js install ke time chalta hai — use plain rakha hai
-// (sirf brand banner), taaki kisi ki install na toote.
+// engine-requirements.js install ke time chalta hai — plain, sirf banner.
 const enginePath = join(root, 'engine-requirements.js');
-const engine = readFileSync(enginePath, 'utf8');
-if (!engine.startsWith('/*! DexBaileys')) {
-	writeFileSync(enginePath, BANNER + engine);
-}
+const engine = stripBanner(readFileSync(enginePath, 'utf8'));
+writeFileSync(enginePath, BANNER + engine);
 
 console.log(
-	`Obfuscated ${jsCount} JS files, removed ${mapsRemoved} source maps. ` +
-		`lib JS size: ${(beforeBytes / 1024 / 1024).toFixed(2)} MB -> ${(afterBytes / 1024 / 1024).toFixed(2)} MB`
+	`Selective build: ${plainCount} plain JS files, ${protectedCount} protected JS files, ` +
+		`removed ${mapsRemoved} source maps.`
 );
