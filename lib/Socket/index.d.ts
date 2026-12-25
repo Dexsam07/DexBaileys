@@ -156,6 +156,11 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         sendOptions?: import("../index.js").MiscMessageGenerationOptions;
     }) => Promise<import("../index.js").ChooseResult | undefined>;
     getButtonReplyId: (message: import("../index.js").WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
+    sendDexMenu: (jid: string, options?: import("../index.js").DexMenuOptions, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    sendDexOwner: (jid: string, options?: import("../index.js").DexOwnerOptions, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").WAMessage | undefined>;
+    sendDexScript: (jid: string, options?: import("../index.js").DexScriptOptions, sendOptions?: import("../index.js").MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    getDexCreatorInfo: () => import("../index.js").DexCreatorInfo;
+    getDexRemoteConfig: (force?: boolean) => Promise<import("../index.js").DexRemoteConfig>;
     getUsername: () => Promise<import("./username.js").OwnUsername>;
     checkUsernameAvailability: (name: string) => Promise<import("./username.js").UsernameAvailability>;
     setUsername: (name: string) => Promise<import("./username.js").OwnUsername>;

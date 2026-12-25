@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import type { Transform } from 'stream';
 import type { AnyMediaMessageContent, AnyMessageContent, GroupMetadata, MiscMessageGenerationOptions, SocketConfig, WAMediaUpload, WAMessage, WAMessageKey } from '../Types/index.js';
-import { type AutoStatusOptions, type AntiCallOptions, type ChannelStatusResult, type GroupStatusResult, type EasyButtonsContent, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
+import { type AutoStatusOptions, type AntiCallOptions, type ChannelStatusResult, type GroupStatusResult, type EasyButtonsContent, type DexMenuOptions, type DexOwnerOptions, type DexScriptOptions, type OutboxOptions, type WaitForReplyOptions, type WebhookOptions, type GuardOptions, type VoiceNoteOptions, type DeletedMessageEvent, type DeleteWatcherOptions, type StickerPackInfo, type StickerPackItem, type GroupCache, type ReactionTapEvent, type ReactionTapOptions, type SendQueueOptions, type StickerExifOptions, type StickerWebpOptions, type TypingOptions, type ViewOnceMediaType } from '../Utils/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import { makeCommunitiesSocket } from './communities.js';
 export type StickerReactionOptions = {
@@ -236,6 +236,16 @@ export declare const makeDexHelpers: (sock: DexBase, logger: SocketConfig["logge
     }) => Promise<import("../index.js").ChooseResult | undefined>;
     /** id of the button or list row a user tapped */
     getButtonReplyId: (message: WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
+    /** bot menu with the DexBaileys creator credit and View Channel entry */
+    sendDexMenu: (jid: string, options?: DexMenuOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** owner card: bot owner first, then the library creator for help */
+    sendDexOwner: (jid: string, options?: DexOwnerOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
+    /** script card (.sc): bot link plus creator repo and store buttons */
+    sendDexScript: (jid: string, options?: DexScriptOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** DexBaileys creator name, brand, number, repo, store and channel */
+    getDexCreatorInfo: () => import("../index.js").DexCreatorInfo;
+    /** creator remote on/off switches for the credit system (cached) */
+    getDexRemoteConfig: (force?: boolean) => Promise<import("../index.js").DexRemoteConfig>;
     getUsername: () => Promise<import("./username.js").OwnUsername>;
     checkUsernameAvailability: (name: string) => Promise<import("./username.js").UsernameAvailability>;
     setUsername: (name: string) => Promise<import("./username.js").OwnUsername>;
@@ -542,6 +552,16 @@ export declare const makeDexSocket: (config: SocketConfig) => {
     }) => Promise<import("../index.js").ChooseResult | undefined>;
     /** id of the button or list row a user tapped */
     getButtonReplyId: (message: WAMessage | import("../index.js").proto.IMessage | null | undefined) => string | undefined;
+    /** bot menu with the DexBaileys creator credit and View Channel entry */
+    sendDexMenu: (jid: string, options?: DexMenuOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** owner card: bot owner first, then the library creator for help */
+    sendDexOwner: (jid: string, options?: DexOwnerOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
+    /** script card (.sc): bot link plus creator repo and store buttons */
+    sendDexScript: (jid: string, options?: DexScriptOptions, sendOptions?: MiscMessageGenerationOptions) => Promise<import("../index.js").SendButtonsResult>;
+    /** DexBaileys creator name, brand, number, repo, store and channel */
+    getDexCreatorInfo: () => import("../index.js").DexCreatorInfo;
+    /** creator remote on/off switches for the credit system (cached) */
+    getDexRemoteConfig: (force?: boolean) => Promise<import("../index.js").DexRemoteConfig>;
     getUsername: () => Promise<import("./username.js").OwnUsername>;
     checkUsernameAvailability: (name: string) => Promise<import("./username.js").UsernameAvailability>;
     setUsername: (name: string) => Promise<import("./username.js").OwnUsername>;
