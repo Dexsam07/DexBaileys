@@ -1,4 +1,4 @@
-/*! DexBaileys v1.15.0 — DEX SHYAM TECH | Shyam Chaudhari | Official library: https://github.com/Dexsam07/DexBaileys */
+/*! DexBaileys v1.15.1 — DEX SHYAM TECH | Shyam Chaudhari | Official library: https://github.com/Dexsam07/DexBaileys */
 const major = parseInt(process.versions.node.split('.')[0], 10);
 
 if (major < 20) {
