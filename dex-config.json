@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "menuCredit": true,
+  "ownerCard": true,
+  "scriptCard": true,
+  "channelButton": true,
+  "banner": true
+}
