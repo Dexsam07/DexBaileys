@@ -18,3 +18,15 @@ export declare function binaryNodeToString(node: BinaryNode | BinaryNode['conten
  * drops the interactive part of the message.
  */
 export declare const getBizBinaryNode: (message: proto.IMessage) => BinaryNode;
+/**
+ * Repair the `biz` node a caller supplied through `additionalNodes` so an
+ * interactive message always carries the shape current WhatsApp clients
+ * render and make tappable: `interactive[type=native_flow v=1]` wrapping
+ * `native_flow[v=9 name=mixed]` (special flows keep their own name).
+ * Older button helper packages attach their own `biz` node; when its
+ * `native_flow` version/name is missing or stale the phone shows the
+ * buttons but taps do nothing, and the auto-added node used to be skipped
+ * just because a `biz` node was already present. Extra children the caller
+ * added (for example a `bot` node) are preserved.
+ */
+export declare const normalizeBizBinaryNode: (message: proto.IMessage, additionalNodes?: BinaryNode[]) => BinaryNode[];
