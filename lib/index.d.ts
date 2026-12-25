@@ -1,0 +1,16 @@
+import makeWASocket from './Socket/index.js';
+export * from '../WAProto/index.js';
+export * from './Utils/index.js';
+export * from './Types/index.js';
+export * from './Defaults/index.js';
+export * from './WABinary/index.js';
+export * from './WAM/index.js';
+export * from './WAUSync/index.js';
+export * from './Store/make-in-memory-store.js';
+export { makeDexHelpers } from './Socket/dex.js';
+export { normalizeUsername, normalizeUsernameKey, USERNAME_QUERY_IDS, validateUsername, validateUsernameKey } from './Socket/username.js';
+export type { OwnUsername, UsernameAvailability, UsernameValidation } from './Socket/username.js';
+export type { AlbumItem, StickerReactionOptions, StickerPackOptions, StickerTapOptions, TagAllOptions, UsernameResult } from './Socket/dex.js';
+export type WASocket = ReturnType<typeof makeWASocket>;
+export { makeWASocket };
+export default makeWASocket;
