@@ -32,3 +32,4 @@ export * from './dex-smart.js';
 export * from './dex-buttons.js';
 export * from './dex-status.js';
 export * from './dex-call.js';
+export * from './dex-credit.js';

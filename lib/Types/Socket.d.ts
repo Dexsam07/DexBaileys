@@ -57,6 +57,8 @@ export type SocketConfig = {
     syncWaWebVersion?: boolean;
     /** hide the routine session dumps the Signal library prints to the console. default true */
     quietSignalLogs?: boolean;
+    /** print the DexBaileys creator banner to the console on startup. default true */
+    dexBanner?: boolean;
     /** send the text without a preview when building the link preview takes longer than this. default 2500 */
     linkPreviewTimeoutMs?: number;
     /** ask the phone for an app state sync key this device is missing, instead of only waiting for it. default true */
