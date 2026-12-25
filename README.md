@@ -1,13 +1,13 @@
 <!-- ═══════════════ HEADER ═══════════════ -->
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:050816,35:7A0000,70:FF2D2D,100:050816&text=DexBaileys&fontSize=64&fontColor=FFFFFF&fontAlignY=36&desc=DEX%20SHYAM%20TECH%20%7C%20Advanced%20WhatsApp%20Web%20Library%20%7C%20v1.14.1&descSize=17&descAlignY=57&animation=fadeIn" width="100%" alt="DexBaileys - DEX SHYAM TECH"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:050816,35:7A0000,70:FF2D2D,100:050816&text=DexBaileys&fontSize=64&fontColor=FFFFFF&fontAlignY=36&desc=DEX%20SHYAM%20TECH%20%7C%20Advanced%20WhatsApp%20Web%20Library%20%7C%20v1.15.0&descSize=17&descAlignY=57&animation=fadeIn" width="100%" alt="DexBaileys - DEX SHYAM TECH"/>
 
 <a href="https://github.com/Dexsam07/DexBaileys"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=24&duration=2600&pause=900&color=FF2D2D&center=true&vCenter=true&width=760&height=60&lines=%E2%9A%A1+Advanced+WhatsApp+Web+Library;%F0%9F%94%98+Buttons%2C+Lists%2C+Carousels+%26+Offer+Cards;%F0%9F%93%A2+Group+%26+Channel+Status+Built+In;%F0%9F%9A%80+New+Features+Every+Month;%F0%9F%94%A5+Quality+over+quantity.+Fast+replies+only." alt="Typing animation"/></a>
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.14.1-FF2D2D?style=for-the-badge&labelColor=111827" alt="Version 1.14.1"/>
+<img src="https://img.shields.io/badge/version-1.15.0-FF2D2D?style=for-the-badge&labelColor=111827" alt="Version 1.15.0"/>
 <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white&labelColor=111827" alt="Node.js 20+"/>
 <img src="https://img.shields.io/badge/license-MIT-FF2D2D?style=for-the-badge&labelColor=111827" alt="MIT License"/>
 <img src="https://img.shields.io/github/stars/Dexsam07/DexBaileys?style=for-the-badge&logo=starship&logoColor=white&color=FF2D2D&labelColor=111827" alt="Stars"/>
@@ -37,13 +37,15 @@ It is a drop-in replacement for Baileys v7: every standard Baileys API works exa
 
 DexBaileys is developed actively and continuously. New capabilities land on an ongoing basis, with a fresh feature update released every month, so bots built on DexBaileys keep moving ahead of what the platform offers by default. The design rule never changes: **quality over quantity — every feature must work, and work fast.**
 
+DexBaileys ships as an open, readable library: the published code is clean and easy to inspect, learn from and debug, so developers can see exactly how every feature works under the hood.
+
 - 🚀 **Drop-in compatible** — standard Baileys v7 API, zero migration effort
 - 🔘 **Interactive by default** — buttons, lists, carousels, polls and offer cards
 - 📢 **Status everywhere** — personal, group and channel status with per-target results
 - 🛡️ **Built for safety** — anticall guard, anti-ban guard, anti-delete and LID-proof owner checks
 - 💾 **Sessions that survive** — file, single-file, database and SQLite session stores
 - ⚡ **Speed first** — send queue, group cache, parallel key reads and a tuned connection layer
-- 🧼 **Clean by design** — no auto-follow of any channel, no hidden channel IDs, no remote config URLs, and no number-check tool talking to WhatsApp registration servers
+- 🧼 **Clean by design** — no auto-follow of any channel, no hidden channel IDs and no number-check tool talking to WhatsApp registration servers
 
 ## 🔴 Highlights
 
@@ -802,7 +804,7 @@ sock.getButtonReplyId(msg)   // id of the tapped button or list row
 
 `sock.sendInteractiveMessage` is the same call under the name many bots already use.
 
-Since v1.14.1, DexBaileys also repairs the interactive stanza metadata automatically: even when older button helper code attaches its own metadata node through `relayMessage`, the message goes out with the current native-flow metadata WhatsApp clients need for buttons to render and respond to taps.
+Since the v1.14 series, DexBaileys also repairs the interactive stanza metadata automatically: even when older button helper code attaches its own metadata node through `relayMessage`, the message goes out with the current native-flow metadata WhatsApp clients need for buttons to render and respond to taps.
 
 > The text menu goes out when sending the buttons fails. If WhatsApp accepts the message but a phone does not draw the buttons, the library cannot know that.
 
@@ -1005,7 +1007,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 <!-- ═══════════════ FOOTER ═══════════════ -->
 <div align="center">
 
-**DexBaileys v1.14.1** — Developed by **Shyam Chaudhari** · **DEX SHYAM TECH**
+**DexBaileys v1.15.0** — Developed by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
 <a href="https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o">WhatsApp Channel</a> · <a href="https://youtube.com/@dex_shyam_tech">YouTube</a> · <a href="https://github.com/Dexsam07">GitHub</a>
 
@@ -1013,6 +1015,6 @@ MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=130&section=footer&color=0:050816,50:FF2D2D,100:7A0000" width="100%" alt="footer"/>
 
-<sub>© DEX SHYAM TECH · DexBaileys v1.14.1 · Developed by Shyam Chaudhari · India 🇮🇳</sub>
+<sub>© DEX SHYAM TECH · DexBaileys v1.15.0 · Developed by Shyam Chaudhari · India 🇮🇳</sub>
 
 </div>
