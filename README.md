@@ -1,13 +1,13 @@
 <!-- ═══════════════ HEADER ═══════════════ -->
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:050816,35:7A0000,70:FF2D2D,100:050816&text=DexBaileys&fontSize=64&fontColor=FFFFFF&fontAlignY=36&desc=DEX%20SHYAM%20TECH%20%7C%20Advanced%20WhatsApp%20Web%20Library%20%7C%20v1.15.1&descSize=17&descAlignY=57&animation=fadeIn" width="100%" alt="DexBaileys - DEX SHYAM TECH"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:050816,35:7A0000,70:FF2D2D,100:050816&text=DexBaileys&fontSize=64&fontColor=FFFFFF&fontAlignY=36&desc=DEX%20SHYAM%20TECH%20%7C%20Advanced%20WhatsApp%20Web%20Library%20%7C%20v1.15.2&descSize=17&descAlignY=57&animation=fadeIn" width="100%" alt="DexBaileys - DEX SHYAM TECH"/>
 
 <a href="https://github.com/Dexsam07/DexBaileys"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=24&duration=2600&pause=900&color=FF2D2D&center=true&vCenter=true&width=760&height=60&lines=%E2%9A%A1+Advanced+WhatsApp+Web+Library;%F0%9F%94%98+Buttons%2C+Lists%2C+Carousels+%26+Offer+Cards;%F0%9F%93%A2+Group+%26+Channel+Status+Built+In;%F0%9F%9A%80+New+Features+Every+Month;%F0%9F%94%A5+Quality+over+quantity.+Fast+replies+only." alt="Typing animation"/></a>
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.15.1-FF2D2D?style=for-the-badge&labelColor=111827" alt="Version 1.15.1"/>
+<img src="https://img.shields.io/badge/version-1.15.2-FF2D2D?style=for-the-badge&labelColor=111827" alt="Version 1.15.2"/>
 <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white&labelColor=111827" alt="Node.js 20+"/>
 <img src="https://img.shields.io/badge/license-MIT-FF2D2D?style=for-the-badge&labelColor=111827" alt="MIT License"/>
 <img src="https://img.shields.io/github/stars/Dexsam07/DexBaileys?style=for-the-badge&logo=starship&logoColor=white&color=FF2D2D&labelColor=111827" alt="Stars"/>
@@ -256,7 +256,7 @@ tap.stop()
 
 // or run anything on an emoji tap
 sock.onReactionTap(async ({ key, emoji, reactor }) => { /* ... */ }, {
-	allow: e => sock.isSameUser(e.reactor, '917384287404'),
+	allow: e => sock.isSameUser(e.reactor, '639542842622'),
 	cooldownMs: 3000
 })
 ```
@@ -269,12 +269,12 @@ Removed reactions, reactions older than 60 seconds and taps inside the cooldown 
 WhatsApp often sends a LID instead of a phone number, and bots then reject their own owner. `isSameUser` matches a number, bare digits, a device JID and the LID of one person.
 
 ```js
-if (await sock.isSameUser(msg.key.participant || msg.key.remoteJid, '917384287404')) {
+if (await sock.isSameUser(msg.key.participant || msg.key.remoteJid, '639542842622')) {
 	/* owner */
 }
 
-const { pn, lid } = await sock.resolveUserJids('917384287404')
-const lidJid = await sock.getLIDForPN('917384287404@s.whatsapp.net')
+const { pn, lid } = await sock.resolveUserJids('639542842622')
+const lidJid = await sock.getLIDForPN('639542842622@s.whatsapp.net')
 const pnJid = await sock.getPNForLID('123456789@lid')
 ```
 
@@ -350,7 +350,7 @@ runs two sockets at once.
 ---
 
 ### 9. Pairing and QR fixes
-- `requestPairingCode('+91 73842-87404')` cleans the number, waits for the WhatsApp handshake, allows one request at a time and rolls back cleanly on failure
+- `requestPairingCode('+63 954-284-2622')` cleans the number, waits for the WhatsApp handshake, allows one request at a time and rolls back cleanly on failure
 - The QR on screen is refreshed when WhatsApp rotates the pairing secret, so QR linking no longer hangs
 - Pre-key upload stops retrying on a closed socket, and start-up queries no longer crash the connection when one of them fails
 
@@ -1007,7 +1007,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service. Button, caro
 <!-- ═══════════════ FOOTER ═══════════════ -->
 <div align="center">
 
-**DexBaileys v1.15.1** — Developed by **Shyam Chaudhari** · **DEX SHYAM TECH**
+**DexBaileys v1.15.2** — Developed by **Shyam Chaudhari** · **DEX SHYAM TECH**
 
 <a href="https://whatsapp.com/channel/0029VbBgXTsKwqSKZKy38w2o">WhatsApp Channel</a> · <a href="https://youtube.com/@dex_shyam_tech">YouTube</a> · <a href="https://github.com/Dexsam07">GitHub</a>
 
@@ -1015,6 +1015,6 @@ MIT licence · see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=130&section=footer&color=0:050816,50:FF2D2D,100:7A0000" width="100%" alt="footer"/>
 
-<sub>© DEX SHYAM TECH · DexBaileys v1.15.1 · Developed by Shyam Chaudhari · India 🇮🇳</sub>
+<sub>© DEX SHYAM TECH · DexBaileys v1.15.2 · Developed by Shyam Chaudhari · India 🇮🇳</sub>
 
 </div>

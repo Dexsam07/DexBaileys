@@ -64,7 +64,7 @@ export interface AntiCallHandle {
  *
  * ```js
  * const anticall = sock.createAntiCall({
- *   whitelist: ['917384287404'], // owner ka number kabhi reject nahi hoga
+ *   whitelist: ['639542842622'], // owner ka number kabhi reject nahi hoga
  *   message: 'Call receive nahi hota, message karo.'
  * })
  * anticall.stop()

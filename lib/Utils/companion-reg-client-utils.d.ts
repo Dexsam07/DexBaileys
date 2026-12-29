@@ -35,7 +35,7 @@ export declare const handleCompanionRegRefresh: (node: BinaryNode, { creds, emit
 }) => CompanionRegRefreshResult;
 /**
  * Clean a user-supplied phone number for the pairing-code flow.
- * "+91 73842-87404", "0091…" and "917384287404" all become the same digits.
+ * "+63 954-284-2622", "0063…" and "639542842622" all become the same digits.
  * Returns undefined when the result cannot be a valid international number.
  */
 export declare const normalizePairingPhoneNumber: (input: string | number, { defaultCountryCode }?: {
